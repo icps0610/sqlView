@@ -6,64 +6,100 @@
 <title>SQLite 檢視器</title>
 <style>
 :root{
-  --bg:#f6f7f9; --panel:#fff; --line:#dfe3e8; --text:#1c2128; --muted:#6b7480;
+  --sb:#c3c9d2; --sbh:#9aa3af; --surface2:#f8f9fb; --bg:#f6f7f9; --panel:#fff; --line:#dfe3e8; --text:#1c2128; --muted:#6b7480;
   --accent:#2563eb; --accent-bg:#e8f0fe; --row-alt:#fafbfc; --hover:#eef3ff;
-  --danger:#c62828; --null:#a0a7b1; --head:#f0f2f5;
+  --fs:14px; --danger:#c62828; --null:#a0a7b1; --head:#f0f2f5;
 }
 @media (prefers-color-scheme: dark){
   :root{
-    --bg:#14171c; --panel:#1b1f26; --line:#2c323b; --text:#e4e8ee; --muted:#8b95a3;
+    --sb:#3a414c; --sbh:#5a6575; --surface2:#181b21; --bg:#14171c; --panel:#1b1f26; --line:#2c323b; --text:#e4e8ee; --muted:#8b95a3;
     --accent:#6ea0ff; --accent-bg:#1f2b44; --row-alt:#1e222a; --hover:#243049;
     --danger:#ff7b72; --null:#5b6573; --head:#222831;
   }
 }
 *{box-sizing:border-box}
+:root{color-scheme:light dark}
+/* 捲軸美化：細、圓角、無箭頭，顏色隨主題 */
+::-webkit-scrollbar{width:14px;height:14px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-button{display:none;width:0;height:0}
+::-webkit-scrollbar-thumb{background:var(--sb);border-radius:999px;border:3px solid transparent;background-clip:padding-box;min-width:40px;min-height:40px}
+::-webkit-scrollbar-thumb:hover{background:var(--sbh);border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:active{background:var(--accent);border:3px solid transparent;background-clip:padding-box}
+@supports (-moz-appearance:none){*{scrollbar-width:thin;scrollbar-color:var(--sb) transparent}}
 html,body{height:100%;margin:0}
 body{font:14px/1.45 "Segoe UI","Microsoft JhengHei",system-ui,sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column}
 button,input,select,textarea{font:inherit;color:inherit}
-button{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 12px;cursor:pointer}
+button{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 14px;cursor:pointer}
 button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
 button:disabled{opacity:.45;cursor:default}
-button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 button.primary:hover:not(:disabled){color:#fff;filter:brightness(1.1)}
-input[type=text],input[type=search],select{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 9px}
+input[type=text],input[type=search],select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
 .mono{font-family:Consolas,"Cascadia Mono",Menlo,monospace}
 
-header{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
-header h1{font-size:15px;margin:0;font-weight:600}
-#fileInfo{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .spacer{flex:1}
 
 #app{flex:1;display:flex;min-height:0}
-aside{width:260px;min-width:200px;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column}
-aside .search{padding:8px}
-aside .search input{width:100%}
-#objList{flex:1;overflow:auto;padding:0 6px 10px}
+#side{width:340px;flex:none;border-left:1px solid var(--line);background:var(--surface2);overflow-y:auto;padding:14px 16px 28px}
+.brand{font-size:15px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.brand i{width:10px;height:10px;border-radius:3px;background:var(--accent);display:inline-block}
+.sec{margin-bottom:18px}
+.sec h3{margin:0 0 8px;font-size:12px;font-weight:600;color:var(--muted)}
+.sec h3 .muted{font-weight:400}
+.btnrow{display:flex;gap:8px;align-items:center}
+.btnrow button{flex:1}
+#fileInfo{margin-top:10px;font-size:12px;display:grid;grid-template-columns:auto 1fr;gap:2px 10px}
+#fileInfo .k{color:var(--muted)}
+#fileInfo .v{word-break:break-all;font-family:Consolas,"Cascadia Mono",monospace}
+.fbox{display:flex;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:0 4px 0 10px}
+.fbox:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+.fbox input{flex:1;border:none!important;outline:none!important;background:none!important;padding:7px 0!important;min-width:0}
+.fbox .x{border:none;background:none;font-size:16px;line-height:1;padding:4px 7px;border-radius:6px;color:var(--muted)}
+.fbox .x:hover{background:var(--hover);color:var(--text)}
+#colSel{width:100%;margin-bottom:8px}
+#colChk{display:flex;flex-wrap:wrap;gap:6px}
+#colChk label{display:flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:2px 10px 2px 6px;font-size:12px;cursor:pointer;user-select:none;max-width:100%}
+#colChk label:hover{border-color:var(--accent)}
+#colChk label.off{color:var(--muted);text-decoration:line-through}
+#colChk input{margin:0;accent-color:var(--accent);cursor:pointer}
+#colChk span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini{display:flex;gap:6px;margin-top:8px}
+.mini button{font-size:12px;padding:2px 10px;border-radius:999px}
+#objWrap{border:1px solid var(--line);border-radius:8px;background:var(--panel);margin-top:8px;max-height:280px;overflow:auto}
+#objList{padding:0 4px 6px}
 .grp{font-size:12px;color:var(--muted);padding:10px 8px 3px;text-transform:uppercase;letter-spacing:.04em}
-.obj{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:6px;cursor:pointer}
+.obj{font-size:var(--fs);display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:6px;cursor:pointer}
 .obj:hover{background:var(--hover)}
 .obj.active{background:var(--accent-bg);color:var(--accent);font-weight:600}
 .obj .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .obj .c{font-size:12px;color:var(--muted);font-weight:400}
 
 main{flex:1;display:flex;flex-direction:column;min-width:0}
-.tabs{display:flex;gap:2px;padding:8px 14px 0;background:var(--bg);border-bottom:1px solid var(--line)}
-.tab{padding:7px 16px;border:1px solid transparent;border-bottom:none;border-radius:6px 6px 0 0;cursor:pointer;color:var(--muted)}
-.tab.active{background:var(--panel);border-color:var(--line);color:var(--text);font-weight:600;position:relative;top:1px}
+.tabs{display:flex;gap:4px;padding:0 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.tab{padding:10px 16px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--text);border-bottom-color:var(--accent);font-weight:600}
 .pane{flex:1;display:none;flex-direction:column;min-height:0;background:var(--panel)}
 .pane.active{display:flex}
-.bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bar{display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--surface2);border-bottom:1px solid var(--line);flex-wrap:wrap}
 .bar .info{color:var(--muted);font-size:13px}
 
 .gridWrap{flex:1;overflow:auto;position:relative}
-table.grid{border-collapse:separate;border-spacing:0;font-size:13px;min-width:100%}
-.grid th,.grid td{padding:4px 10px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);white-space:nowrap;max-width:420px;overflow:hidden;text-overflow:ellipsis;text-align:left}
+table.grid{border-collapse:separate;border-spacing:0;font-size:var(--fs);table-layout:fixed}
+.grid th,.grid td{padding:4px 10px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .grid thead th{position:sticky;top:0;background:var(--head);z-index:2;cursor:pointer;user-select:none;font-weight:600}
 .grid thead th:hover{color:var(--accent)}
-.grid thead th .ty{font-weight:400;color:var(--muted);font-size:11px;margin-left:5px}
+.grid thead th .ty{font-weight:400;color:var(--muted);font-size:calc(var(--fs) - 2px);margin-left:5px}
+.grid thead th .hd{margin-left:8px;padding:0 5px;border-radius:4px;color:var(--muted);opacity:.55;font-size:calc(var(--fs) - 2px);line-height:1.4;display:inline-block}
+.grid thead th .hd:hover{opacity:1;color:var(--danger);background:var(--hover)}
+.grid thead th .rz{position:absolute;top:0;right:-3px;width:7px;height:100%;cursor:col-resize;z-index:4}
+.grid thead th .rz:hover,.grid thead th .rz.on{background:var(--accent);opacity:.55}
+body.rzing{cursor:col-resize;user-select:none}
 .grid thead th .ar{color:var(--accent);margin-left:4px}
-.grid th.rn,.grid td.rn{position:sticky;left:0;background:var(--head);color:var(--muted);text-align:right;z-index:1;cursor:default;min-width:48px}
+.grid th.rn,.grid td.rn{position:sticky;left:0;background:var(--head);color:var(--muted);text-align:right;z-index:1;cursor:default}
 .grid thead th.rn{z-index:3}
 .grid tbody tr:nth-child(even) td:not(.rn){background:var(--row-alt)}
 .grid tbody tr:hover td:not(.rn){background:var(--hover)}
@@ -78,29 +114,31 @@ table.grid{border-collapse:separate;border-spacing:0;font-size:13px;min-width:10
 #detail.show{display:flex}
 #detail .dh{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--head);font-size:13px}
 #detail .dh b{font-weight:600}
-#detail pre{flex:1;margin:0;padding:10px 12px;overflow:auto;white-space:pre-wrap;word-break:break-all;font:13px/1.5 Consolas,"Cascadia Mono",monospace}
+#detail pre{flex:1;margin:0;padding:10px 12px;overflow:auto;white-space:pre-wrap;word-break:break-all;font:var(--fs)/1.5 Consolas,"Cascadia Mono",monospace}
 #detail img{max-width:100%;max-height:100%;object-fit:contain;margin:10px}
 
-#colPanel{position:absolute;top:100%;left:0;margin-top:4px;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.2);width:260px;max-height:360px;display:flex;flex-direction:column}
-#colPanel.hidden{display:none}
-#colPanel .ch{display:flex;gap:6px;padding:8px;border-bottom:1px solid var(--line)}
-#colPanel .cl{overflow:auto;padding:4px 0}
-#colPanel label{display:flex;align-items:center;gap:8px;padding:4px 12px;cursor:pointer}
-#colPanel label:hover{background:var(--hover)}
+#fontbar{display:flex;align-items:center;gap:6px}
+#fontbar .fb{width:36px;height:32px;padding:0;flex:none;font:600 13px/1 "Segoe UI","Microsoft JhengHei",sans-serif}
+#fontbar .fb.big{font-size:16px}
+#fontbar .fb.val{width:42px;color:var(--accent)}
+#fontbar .fb:disabled{opacity:.38;cursor:not-allowed}
+#fontRange{flex:1;min-width:0;margin:0;accent-color:var(--accent);cursor:pointer}
 .pager{display:flex;align-items:center;gap:6px;margin-left:auto}
 .pager input{width:64px;text-align:center}
+.pager button{padding:5px 10px}
+.pager select{padding:5px 8px}
 
 #schemaBody{flex:1;overflow:auto;padding:14px}
 #schemaBody h3{margin:16px 0 6px;font-size:14px}
 #schemaBody h3:first-child{margin-top:0}
-#schemaBody table{border-collapse:collapse;font-size:13px;margin-bottom:8px}
+#schemaBody table{border-collapse:collapse;font-size:var(--fs);margin-bottom:8px}
 #schemaBody th,#schemaBody td{border:1px solid var(--line);padding:4px 12px;text-align:left}
 #schemaBody th{background:var(--head)}
-#schemaBody pre{background:var(--head);border:1px solid var(--line);border-radius:6px;padding:10px 12px;overflow:auto;font:13px/1.5 Consolas,"Cascadia Mono",monospace;margin:0}
+#schemaBody pre{background:var(--head);border:1px solid var(--line);border-radius:6px;padding:10px 12px;overflow:auto;font:var(--fs)/1.5 Consolas,"Cascadia Mono",monospace;margin:0}
 .tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:8px;background:var(--accent-bg);color:var(--accent);margin-right:4px}
 
 #sqlPane .editor{padding:10px 12px;border-bottom:1px solid var(--line)}
-#sqlBox{width:100%;height:130px;resize:vertical;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:13px/1.5 Consolas,"Cascadia Mono",monospace;tab-size:2}
+#sqlBox{width:100%;height:130px;resize:vertical;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:var(--fs)/1.5 Consolas,"Cascadia Mono",monospace;tab-size:2}
 #sqlMsg{padding:6px 12px;font-size:13px;color:var(--muted)}
 #sqlMsg.err{color:var(--danger)}
 #sqlResults{flex:1;display:flex;flex-direction:column;min-height:0}
@@ -113,18 +151,12 @@ table.grid{border-collapse:separate;border-spacing:0;font-size:13px;min-width:10
 </style>
 </head>
 <body>
-<header>
-  <h1>SQLite 檢視器</h1>
-  <span id="fileInfo"></span>
-  <span class="spacer"></span>
-  <button id="btnSave" class="hidden" title="下載目前（含修改）的資料庫">下載 DB</button>
-  <button id="btnOpen" class="primary">開啟資料庫</button>
-  <input type="file" id="fileInput" class="hidden">
-</header>
 
 <div id="drop">
   <div class="big">把 .db / .sqlite / .sqlite3 檔拖進來</div>
-  <div>或按右上角「開啟資料庫」。檔案只在瀏覽器本機處理，不會上傳。</div>
+  <div>檔案只在瀏覽器本機處理，不會上傳。</div>
+  <button id="btnOpen" class="primary" style="padding:8px 22px">開啟檔案</button>
+  <input type="file" id="fileInput" class="hidden">
 </div>
 
 <div id="app" class="hidden">
@@ -137,13 +169,9 @@ table.grid{border-collapse:separate;border-spacing:0;font-size:13px;min-width:10
 
     <section class="pane active" id="dataPane">
       <div class="bar">
-        <select id="colSel"></select>
-        <input type="search" id="kw" placeholder="搜尋（包含）…" style="width:220px">
-        <button id="btnClear">清除</button>
-        <div style="position:relative"><button id="btnCols">欄位 ▾</button><div id="colPanel" class="hidden"></div></div>
         <span class="info" id="dataInfo"></span>
         <div class="pager">
-          <select id="pageSize"><option>50</option><option selected>100</option><option>500</option><option>1000</option></select>
+          <span class="info">每頁</span><input type="text" id="pageSize" list="psList" value="20" inputmode="numeric" title="每頁顯示筆數，可自行輸入（1–10000）" style="width:70px;text-align:center"><datalist id="psList"><option value="20"><option value="50"><option value="100"><option value="500"><option value="1000"></datalist><span class="info">筆</span>
           <button id="pFirst">«</button><button id="pPrev">‹</button>
           <input type="text" id="pNo"><span id="pTotal" class="info"></span>
           <button id="pNext">›</button><button id="pLast">»</button>
@@ -173,9 +201,44 @@ table.grid{border-collapse:separate;border-spacing:0;font-size:13px;min-width:10
       <div id="sqlResults"></div>
     </section>
   </main>
-  <aside>
-    <div class="search"><input type="search" id="objFilter" placeholder="篩選資料表…"></div>
-    <div id="objList"></div>
+  <aside id="side">
+    <div class="brand"><i></i>SQLite 檢視器</div>
+
+    <section class="sec">
+      <div class="btnrow">
+        <button id="btnOpen2" class="primary">開啟檔案</button>
+        <button id="btnSave" title="下載目前（含修改）的資料庫">下載 DB</button>
+      </div>
+      <div id="fileInfo"></div>
+    </section>
+
+    <section class="sec">
+      <h3>字型大小 <span class="muted">（資料、結構、SQL）</span></h3>
+      <div id="fontbar" role="group" aria-label="字型大小">
+        <button class="fb" data-act="down" title="縮小字型">A−</button>
+        <input type="range" id="fontRange" min="10" max="28" step="1" value="14" title="拖曳調整字型大小">
+        <button class="fb big" data-act="up" title="放大字型">A＋</button>
+        <button class="fb val" data-act="reset" id="fontNum" title="點擊還原為 14">14</button>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h3>顯示欄位 <span class="muted">（取消勾選即隱藏）</span></h3>
+      <div id="colChk"></div>
+      <div class="mini"><button id="cAll">全部顯示</button><button id="cNone">全部隱藏</button></div>
+    </section>
+
+    <section class="sec">
+      <h3>搜尋資料</h3>
+      <select id="colSel"></select>
+      <div class="fbox"><input type="search" id="kw" placeholder="搜尋（包含）…" autocomplete="off"><button class="x" id="btnClear" title="清除">×</button></div>
+    </section>
+
+    <section class="sec">
+      <h3>資料表 / 檢視表 / 索引</h3>
+      <div class="fbox"><input type="search" id="objFilter" placeholder="篩選名稱…" autocomplete="off"></div>
+      <div id="objWrap"><div id="objList"></div></div>
+    </section>
   </aside>
 </div>
 <div id="loading">讀取中…</div>
@@ -412,7 +475,7 @@ let db = null, fileName = '', objects = [];
 let cur = { name:null, type:'table', cols:[], sortCol:null, sortDir:'', page:1, total:0, kw:'', kwCol:'' };
 let lastSql = { cols:[], rows:[] };
 let selCell = null;
-const hiddenMap = {};
+const hiddenMap = {}, autoW = {}, userW = {};
 const hiddenSet = () => (hiddenMap[cur.name] = hiddenMap[cur.name] || new Set());
 
 // ---- 開檔 ----
@@ -425,8 +488,8 @@ async function openFile(file){
     db = new SQL.Database(buf);
     db.exec('SELECT 1 FROM sqlite_master LIMIT 1'); // 驗證格式
     fileName = file.name;
-    $('fileInfo').textContent = `${file.name}　${fmtSize(file.size)}`;
-    $('drop').classList.add('hidden'); $('app').classList.remove('hidden'); $('btnSave').classList.remove('hidden');
+    $('fileInfo').innerHTML = `<span class="k">檔名</span><span class="v">${esc(file.name)}</span><span class="k">大小</span><span class="v">${fmtSize(file.size)}</span>`;
+    $('drop').classList.add('hidden'); $('app').classList.remove('hidden'); 
     loadObjects();
   }catch(e){
     alert('[錯誤] 無法讀取此檔案：' + e.message + '\n（可能不是 SQLite 檔，或已加密）');
@@ -501,7 +564,7 @@ function whereClause(){
 }
 function loadData(){
   if(!cur.name) return;
-  const ps = +$('pageSize').value;
+  const ps = pageSize();
   const w = whereClause();
   try{
     cur.total = run(`SELECT COUNT(*) FROM ${qid(cur.name)}${w.sql}`, w.params).rows[0][0];
@@ -509,8 +572,8 @@ function loadData(){
     if(cur.page>pages) cur.page = pages;
     const order = cur.sortCol ? ` ORDER BY ${qid(cur.sortCol)} ${cur.sortDir}` : '';
     const r = run(`SELECT * FROM ${qid(cur.name)}${w.sql}${order} LIMIT ${ps} OFFSET ${(cur.page-1)*ps}`, w.params);
-    renderGrid($('dataGrid'), r.cols, r.rows, { offset:(cur.page-1)*ps, sortable:true, hl:cur.kw, hidden:hiddenSet() });
-    updColBtn();
+    renderGrid($('dataGrid'), r.cols, r.rows, { offset:(cur.page-1)*ps, sortable:true, hl:cur.kw, hidden:hiddenSet(), wauto:(autoW[cur.name]=autoW[cur.name]||{}), wuser:(userW[cur.name]=userW[cur.name]||{}) });
+    renderColChips();
     $('dataInfo').textContent = `共 ${cur.total.toLocaleString()} 筆` + (cur.kw?'（已篩選）':'');
     $('pNo').value = cur.page; $('pTotal').textContent = `/ ${pages}`;
     $('pFirst').disabled = $('pPrev').disabled = cur.page<=1;
@@ -536,12 +599,19 @@ function renderGrid(host, cols, rows, opt){
   opt = opt || {};
   if(!cols.length){ host.innerHTML = '<div class="empty">（無結果欄位）</div>'; return; }
   const meta = opt.sortable ? cur.cols : [];
-  let h = '<table class="grid"><thead><tr><th class="rn">#</th>';
+  const wauto = opt.wauto || {}, wuser = opt.wuser || {};
+  const rnW = Math.max(3.2, String((opt.offset||0)+rows.length).length * 0.66 + 1.8);
+  const vis = cols.filter(c => !(opt.hidden && opt.hidden.has(c)));
+  vis.forEach(c => { if(wauto[c]==null) wauto[c] = autoWidth(c, cols.indexOf(c), rows, meta[cols.indexOf(c)]); });
+  const wOf = c => wuser[c] != null ? wuser[c] : wauto[c];
+  const total = rnW + vis.reduce((s,c) => s + wOf(c), 0);
+  let h = `<table class="grid" style="width:${total.toFixed(2)}em"><colgroup><col style="width:${rnW.toFixed(2)}em">` +
+    vis.map(c => `<col data-c="${esc(c)}" style="width:${wOf(c).toFixed(2)}em">`).join('') + '</colgroup><thead><tr><th class="rn">#</th>';
   cols.forEach((c,i) => {
     if(opt.hidden && opt.hidden.has(c)) return;
     const m = meta[i];
     const ar = opt.sortable && cur.sortCol===c ? `<span class="ar">${cur.sortDir==='ASC'?'▲':'▼'}</span>` : '';
-    h += `<th data-c="${esc(c)}">${esc(c)}${m&&m.type?`<span class="ty">${esc(m.type)}${m.pk?' 🔑':''}</span>`:''}${ar}</th>`;
+    h += `<th data-c="${esc(c)}">${esc(c)}${m&&m.type?`<span class="ty">${esc(m.type)}${m.pk?' 🔑':''}</span>`:''}${ar}${opt.hidden?'<span class="hd" data-hide="'+esc(c)+'" title="隱藏此欄">✕</span>':''}<span class="rz" data-rz="${esc(c)}" title="拖曳調整寬度，雙擊還原自動寬度"></span></th>`;
   });
   h += '</tr></thead><tbody>';
   rows.forEach((row,ri) => {
@@ -556,10 +626,61 @@ function renderGrid(host, cols, rows, opt){
   h += '</tbody></table>';
   if(!rows.length) h += '<div class="empty">沒有資料</div>';
   host.innerHTML = h;
-  host._rows = rows; host._cols = cols;
+  host._rows = rows; host._cols = cols; host._opt = { wauto, wuser };
 }
 
+// ---- 欄寬：自動計算 + 拖曳調整（單位 em，隨字級縮放）----
+let _mctx;
+function textEm(txt, mono, bold){
+  _mctx = _mctx || document.createElement('canvas').getContext('2d');
+  _mctx.font = `${bold?'600 ':''}14px ${mono?'Consolas,monospace':'"Segoe UI","Microsoft JhengHei",sans-serif'}`;
+  return _mctx.measureText(txt).width / 14;
+}
+function autoWidth(name, ci, rows, m){
+  let w = textEm(name, false, true) * 1.04 + (m && m.type ? textEm(m.type, false, false) * 0.85 + 0.6 : 0) + (m && m.pk ? 1.6 : 0) + 3.4;
+  const n = Math.min(rows.length, 200);
+  for(let i=0;i<n;i++){
+    const v = rows[i][ci];
+    const ce = cellInfo(v);
+    const s = ce.text.length > 80 ? ce.text.slice(0,80) : ce.text;
+    const cw = textEm(s, ce.cls==='num' || ce.cls==='blob', false) + 1.6;
+    if(cw > w) w = cw;
+  }
+  return Math.max(5, Math.min(34, w));
+}
+document.addEventListener('pointerdown', e => {
+  const rz = e.target.closest && e.target.closest('.rz[data-rz]'); if(!rz) return;
+  e.preventDefault(); e.stopPropagation();
+  const host = rz.closest('.gridWrap'), name = rz.dataset.rz;
+  const table = host.querySelector('table.grid');
+  const colEl = [...table.querySelectorAll('col[data-c]')].find(c => c.dataset.c === name);
+  const fsPx = parseFloat(getComputedStyle(table).fontSize) || 14;
+  const startX = e.clientX, startW = colEl.getBoundingClientRect().width || parseFloat(colEl.style.width) * fsPx;
+  const startTotal = parseFloat(table.style.width);
+  rz.classList.add('on'); document.body.classList.add('rzing');
+  const move = ev => {
+    const nw = Math.max(3, (startW + ev.clientX - startX) / fsPx);
+    colEl.style.width = nw.toFixed(2) + 'em';
+    table.style.width = (startTotal + nw - startW / fsPx).toFixed(2) + 'em';
+    host._opt.wuser[name] = nw;
+  };
+  const up = () => {
+    document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up);
+    rz.classList.remove('on'); document.body.classList.remove('rzing');
+    host._justResized = true; setTimeout(() => host._justResized = false, 0);
+  };
+  document.addEventListener('pointermove', move); document.addEventListener('pointerup', up);
+}, true);
+document.addEventListener('dblclick', e => {
+  const rz = e.target.closest && e.target.closest('.rz[data-rz]'); if(!rz) return;
+  const host = rz.closest('.gridWrap'); delete host._opt.wuser[rz.dataset.rz];
+  if(host.id==='dataGrid') loadData(); else { const o = host._opt; delete o.wauto[rz.dataset.rz]; $('btnRun').click(); }
+});
+
 $('dataGrid').onclick = e => {
+  if(e.target.closest('.rz') || $('dataGrid')._justResized) return;
+  const hb = e.target.closest('.hd[data-hide]');
+  if(hb){ hiddenSet().add(hb.dataset.hide); loadData(); return; }
   const th = e.target.closest('thead th[data-c]');
   if(th){
     const c = th.dataset.c;
@@ -625,35 +746,30 @@ $('dCopy').onclick = async () => {
   try{ await navigator.clipboard.writeText(t); $('dCopy').textContent='已複製'; setTimeout(()=>$('dCopy').textContent='複製',1000);}catch(_){}
 };
 
-// ---- 隱藏欄位 ----
-function updColBtn(){ const n = hiddenSet().size; $('btnCols').textContent = n ? `欄位（隱藏 ${n}）▾` : '欄位 ▾'; }
-function renderColPanel(){
+// ---- 顯示欄位（右側勾選）----
+function renderColChips(){
   const hs = hiddenSet();
-  $('colPanel').innerHTML = '<div class="ch"><button id="cAll">全部顯示</button><button id="cNone">全部隱藏</button></div><div class="cl">' +
-    cur.cols.map((c,i) => `<label><input type="checkbox" data-i="${i}" ${hs.has(c.name)?'':'checked'}><span class="mono">${esc(c.name)}</span></label>`).join('') + '</div>';
+  $('colChk').innerHTML = cur.cols.map((c,i) =>
+    `<label class="${hs.has(c.name)?'off':''}" title="${esc(c.name)}"><input type="checkbox" data-i="${i}" ${hs.has(c.name)?'':'checked'}><span>${esc(c.name)}</span></label>`).join('');
 }
-$('btnCols').onclick = e => { e.stopPropagation(); const p=$('colPanel'); if(p.classList.contains('hidden')){ renderColPanel(); p.classList.remove('hidden'); } else p.classList.add('hidden'); };
-$('colPanel').onclick = e => {
-  e.stopPropagation();
-  const hs = hiddenSet();
-  if(e.target.id==='cAll'){ hs.clear(); }
-  else if(e.target.id==='cNone'){ cur.cols.forEach(c => hs.add(c.name)); }
-  else if(e.target.matches('input[type=checkbox]')){
-    const n = cur.cols[+e.target.dataset.i].name;
-    e.target.checked ? hs.delete(n) : hs.add(n);
-    loadData(); return;
-  } else return;
-  renderColPanel(); loadData();
+$('colChk').onchange = e => {
+  if(!e.target.matches('input[type=checkbox]')) return;
+  const n = cur.cols[+e.target.dataset.i].name, hs = hiddenSet();
+  e.target.checked ? hs.delete(n) : hs.add(n);
+  loadData();
 };
-document.addEventListener('click', () => $('colPanel').classList.add('hidden'));
+$('cAll').onclick = () => { hiddenSet().clear(); loadData(); };
+$('cNone').onclick = () => { cur.cols.forEach(c => hiddenSet().add(c.name)); loadData(); };
 
 // ---- 搜尋 / 分頁 ----
 let kwTimer;
 $('kw').oninput = () => { clearTimeout(kwTimer); kwTimer = setTimeout(() => { cur.kw=$('kw').value; cur.kwCol=$('colSel').value; cur.page=1; loadData(); }, 250); };
 $('colSel').onchange = () => { cur.kwCol=$('colSel').value; cur.kw=$('kw').value; cur.page=1; loadData(); };
 $('btnClear').onclick = () => { $('kw').value=''; $('colSel').value=''; cur.kw=''; cur.kwCol=''; cur.page=1; loadData(); };
-$('pageSize').onchange = () => { cur.page=1; loadData(); };
-const lastPage = () => Math.max(1, Math.ceil(cur.total/+$('pageSize').value));
+function pageSize(){ const n = parseInt($('pageSize').value,10); return isNaN(n) ? 20 : Math.max(1, Math.min(10000, n)); }
+$('pageSize').onchange = () => { $('pageSize').value = pageSize(); cur.page=1; loadData(); };
+$('pageSize').onkeydown = e => { if(e.key==='Enter') e.target.blur(); };
+const lastPage = () => Math.max(1, Math.ceil(cur.total/pageSize()));
 $('pFirst').onclick = () => { cur.page=1; loadData(); };
 $('pPrev').onclick  = () => { cur.page--; loadData(); };
 $('pNext').onclick  = () => { cur.page++; loadData(); };
@@ -752,6 +868,25 @@ $('btnSave').onclick = () => {
   download(new Blob([data], {type:'application/octet-stream'}), fileName);
 };
 
+// ---- 字型大小 ----
+const FS_MIN=10, FS_MAX=28, FS_DEF=14, LS_FS='sqlView.fontSize';
+function setFont(px, save){
+  const fs = Math.max(FS_MIN, Math.min(FS_MAX, Math.round(px) || FS_DEF));
+  document.documentElement.style.setProperty('--fs', fs+'px');
+  $('fontNum').textContent = fs; $('fontRange').value = String(fs);
+  document.querySelector('#fontbar [data-act=down]').disabled = fs<=FS_MIN;
+  document.querySelector('#fontbar [data-act=up]').disabled = fs>=FS_MAX;
+  if(save!==false){ try{ localStorage.setItem(LS_FS, String(fs)); }catch(e){} }
+}
+$('fontbar').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'); if(!b) return;
+  const cur = parseInt($('fontNum').textContent) || FS_DEF;
+  setFont(b.dataset.act==='up' ? cur+1 : b.dataset.act==='down' ? cur-1 : FS_DEF);
+});
+$('fontRange').addEventListener('input', e => setFont(+e.target.value));
+$('fontRange').addEventListener('pointerup', e => setTimeout(() => e.target.blur(), 0));
+{ let v = FS_DEF; try{ v = parseInt(localStorage.getItem(LS_FS),10) || FS_DEF; }catch(e){} setFont(v, false); }
+
 // ---- 分頁籤 / 開檔事件 ----
 function showTab(t){
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x.dataset.tab===t));
@@ -760,7 +895,7 @@ function showTab(t){
   $('sqlPane').classList.toggle('active', t==='sql');
 }
 document.querySelector('.tabs').onclick = e => { const t=e.target.closest('.tab'); if(t) showTab(t.dataset.tab); };
-$('btnOpen').onclick = () => $('fileInput').click();
+$('btnOpen').onclick = $('btnOpen2').onclick = () => $('fileInput').click();
 $('fileInput').onchange = e => { if(e.target.files[0]) openFile(e.target.files[0]); e.target.value=''; };
 ['dragenter','dragover'].forEach(ev => window.addEventListener(ev, e => { e.preventDefault(); $('drop').classList.add('over'); }));
 ['dragleave','drop'].forEach(ev => window.addEventListener(ev, e => { e.preventDefault(); $('drop').classList.remove('over'); }));
